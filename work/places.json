@@ -1,0 +1,128 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-11T23:26:20Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 158809163,
+  "lat": 42.2780110,
+  "lon": -71.3761938,
+  "tags": {
+    "ele": "48",
+    "gnis:feature_id": "611597",
+    "name": "West Natick",
+    "place": "hamlet"
+  }
+},
+{
+  "type": "node",
+  "id": 158824328,
+  "lat": 42.3256181,
+  "lon": -71.4007039,
+  "tags": {
+    "ele": "57",
+    "gnis:feature_id": "611580",
+    "name": "Saxonville",
+    "place": "village",
+    "wikidata": "Q7428858",
+    "wikipedia": "en:Saxonville, Massachusetts"
+  }
+},
+{
+  "type": "node",
+  "id": 158844529,
+  "lat": 42.3006267,
+  "lon": -71.4351126,
+  "tags": {
+    "ele": "78",
+    "gnis:feature_id": "611642",
+    "name": "Framingham Center",
+    "place": "village"
+  }
+},
+{
+  "type": "node",
+  "id": 158852123,
+  "lat": 42.3292617,
+  "lon": -71.4364505,
+  "tags": {
+    "ele": "67",
+    "gnis:feature_id": "611564",
+    "name": "Nobscot",
+    "place": "hamlet"
+  }
+},
+{
+  "type": "node",
+  "id": 158877200,
+  "lat": 42.2889848,
+  "lon": -71.3967269,
+  "tags": {
+    "ele": "50",
+    "gnis:feature_id": "611551",
+    "name": "Lokerville",
+    "place": "hamlet"
+  }
+},
+{
+  "type": "node",
+  "id": 158899246,
+  "lat": 42.2729727,
+  "lon": -71.4357457,
+  "tags": {
+    "ele": "67",
+    "gnis:feature_id": "611620",
+    "name": "Coburnville",
+    "place": "hamlet"
+  }
+},
+{
+  "type": "node",
+  "id": 5084799573,
+  "lat": 42.3342868,
+  "lon": -71.4080404,
+  "tags": {
+    "name": "Pinefield",
+    "place": "neighbourhood",
+    "wikidata": "Q110853107"
+  }
+},
+{
+  "type": "node",
+  "id": 5170170556,
+  "lat": 42.3465209,
+  "lon": -71.4766932,
+  "tags": {
+    "name": "Wayside Woods",
+    "place": "neighbourhood",
+    "wikidata": "Q110853242"
+  }
+},
+{
+  "type": "node",
+  "id": 7164414208,
+  "lat": 42.3304335,
+  "lon": -71.3917771,
+  "tags": {
+    "name": "Montage at Danforth Green",
+    "place": "neighbourhood"
+  }
+},
+{
+  "type": "node",
+  "id": 8079930469,
+  "lat": 42.3407630,
+  "lon": -71.4557639,
+  "tags": {
+    "name": "Doeskin Hills",
+    "place": "hamlet"
+  }
+}
+
+  ]
+}

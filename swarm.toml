@@ -1,0 +1,252 @@
+# Real-house trial for Framingham Drive, run with ~/wksp/agent-swarm:
+#   cd ~/wksp/agent-swarm && uv run swarm run "<this file>"
+[run]
+name = "realhouses"
+repo = "."
+base_branch = "main"
+port = 8790
+stop_when = "tasks_done"
+goal = """
+Framingham Drive is a browser driving game (index.html, a single-file three.js app) set in the real
+Framingham, Massachusetts. Its data is world.js (window.WORLD). The owner's complaint: the houses are
+only plausible, not REAL. Goal of this run: for a TRIAL of about 300 properties on and around Oakcrest
+Drive, make each house in the game match the real house: its style, number of storeys, roof form,
+wall material and actual colours. The acid test: 162 Oakcrest Dr is a white colonial and must render
+as a white, two-storey colonial with a gable roof, symmetric windows and a centred front door, in the
+game's simple low-poly 3D style.
+
+SHARED DATA (outside your worktree; the path has a space, always quote it):
+  DATA="/Users/sunnyguha/Library/Application Support/Claude/scratch-workspaces/6a70c1d3-cb62-4058-8095-07f0152cdab2/5ebbf628-f10b-4b8c-9f95-66111ea209aa/scratch-2026-12-01-44b440/work"
+  "$DATA/venv/bin/python"   Python with numpy, laspy, pillow. Use it for all data scripts.
+  "$DATA/world.orig.js"     world file before LiDAR enrichment (input of tools/analyze.py)
+  "$DATA/ept/"              LiDAR arrays: bpts.npy (roof points per building), chm.npy, gsum.npy, gcnt.npy
+  "$DATA/parcels.json"      MassGIS parcels: [USE_CODE, STYLE, STORIES, YEAR_BUILT, UNITS, BLD_AREA, ring x,z...]
+  "$DATA/assessor/"         shared cache for assessor pages and photos (create it; never commit photos)
+  "$DATA/../tiles/"         aerial imagery tiles (tiles/<zoom>/<x>_<y>.jpg), used by analyze.py for trees
+Read from DATA freely; write only under "$DATA/assessor/". Everything you want merged must be a file
+in your own worktree. Scripts live in work/tools/ in the repo.
+
+DATA FORMATS
+  WORLD.fp[i] = [eave, kind, cx, cz, w, d, ang, rise, typ, style, year, x0, z0, x1, z1, ...]
+     header length 11, then the footprint polygon. (cx,cz,w,d,ang) is the building's oriented box:
+     local u = dx*cos(ang)+dz*sin(ang), v = -dx*sin(ang)+dz*cos(ang). eave = wall height in metres.
+     kind: 0 house, 1 office, 2 brick/institutional, 3 outbuilding, 4 industrial, 5 retail, 6 multi-family.
+  WORLD.roofs[i] = 0 (no LiDAR)  or  [nu, nv, h...]  LiDAR height grid in decimetres over the oriented box
+     NEW, produced by work/tools/analyze.py but not yet read by index.html:
+     ['r', [u0, v0, u1, v1, type, eave, rise], ...]  rectangles in the oriented-box frame, metres;
+     type 0 flat, 1 gable with ridge along u, 2 gable with ridge along v, 3 hip, 4-7 shed (high side at u0, u1, v0, v1).
+  WORLD.trees = flat [x, z, height] (stride 3)   NEW: stride 4 [x, z, height, evergreen 0/1]
+  WORLD.home = [x, z] of 162 Oakcrest Dr.
+  Local coordinates (metres): x = (lon + 71.436) * 111320 * cos(42.305 deg), z = -(lat - 42.305) * 110574. North is -z.
+  houses.js:  window.HOUSES = { "<fp index>": { addr: "162 OAKCREST DR", style: "Colonial", stories: 2,
+     roof: "Gable", wall: "Vinyl Siding", year: 1947, siding: "#rrggbb", trim: "#rrggbb", door: "#rrggbb",
+     shutters: "#rrggbb" or null, garage: "attached" | "detached" | "none", conf: 0..1, src: "photo" | "material" } }
+     Keys are indices into WORLD.fp. No owner names, ever.
+
+RULES
+  - The gate is `python3 work/tools/check.py` (script parses, data shapes valid). It must pass before you submit.
+  - Do not break the existing game: buildings without a HOUSES entry must look as they do now, and the
+    ?google mode must keep working. Old roof and tree formats must still be readable.
+  - Assessor site: at most about 300 property pages in total for the whole run, about 1 request per
+    second, cache every page and photo under "$DATA/assessor/" and reuse the cache. Do not fetch more.
+  - Do not fetch or cache Google 3D tiles. Do not touch config.js. Do not start web servers.
+  - Stay in your lane's files so merges do not conflict: data lane owns houses.js, data/ and
+    work/tools/assessor_*.py; roofs lane owns world.js and work/tools/analyze.py; render lane owns index.html.
+  - Say plainly in your submission title/notes what you could not verify. Nobody here has a browser.
+"""
+
+[merge]
+test_command = "python3 work/tools/check.py"
+required_reviews = 0
+
+[notify]
+policy = "mentions"
+
+[limits]
+max_turns = 30
+max_usd = 6.0
+max_run_usd = 20.0
+max_run_minutes = 120
+max_parallel = 4
+max_claimed_tasks = 1
+turn_timeout_minutes = 40
+
+[lanes]
+data = "You own houses.js, data/ and work/tools/assessor_*.py. You fetch and interpret the assessor records and photos."
+roofs = "You own world.js and work/tools/analyze.py. You turn LiDAR into clean roof shapes and regenerate world.js."
+render = "You own index.html. You make the game draw each house from its real attributes."
+
+[[agents]]
+name = "data"
+harness = "claude"
+model = "sonnet"
+lane = "data"
+count = 2
+
+[[agents]]
+name = "roofs"
+harness = "claude"
+model = "sonnet"
+lane = "roofs"
+count = 1
+
+[[agents]]
+name = "render"
+harness = "claude"
+model = "opus"
+lane = "render"
+count = 1
+
+# ---------------------------------------------------------------- tasks
+[[tasks]]   # 1
+title = "Fetch the assessor records and photos for ~300 properties around Oakcrest Drive"
+lane = "data"
+body = """
+Site: https://gis.vgsi.com/framinghamma/ (Vision Government Solutions). A property page is
+Parcel.aspx?pid=N; it has Location (the address), Mblu, a building photo (img src under
+/photos/FraminghamMAPhotos/, served from https://images.vgsi.com/), and a Building Attributes table
+(Style, Model, Stories, Exterior Wall 1/2, Roof Structure, Roof Cover, Year Built...). The site also
+lists properties by street (Streets.aspx). Use curl with a normal browser User-Agent.
+Pick the streets from world.js: road names of edges within about 400 m of WORLD.home (edge = [a, b, class,
+nameIndex, oneway, width, speed, bridge, points...]; names in WORLD.names). Oakcrest Drive first, then
+the nearest streets, until about 300 properties. One request per second, cache HTML and photos under
+"$DATA/assessor/" and never refetch what is cached.
+Write work/tools/assessor_fetch.py (re-runnable from the cache) and commit data/assessor_trial.json:
+a list of {pid, address, mblu, style, model, stories, ext_wall, roof_structure, roof_cover, year_built,
+photo (file name in the cache or null)}. Do NOT store owner names or sale data.
+Done when the JSON has the Oakcrest Drive properties including number 162 and roughly 300 entries.
+"""
+
+[[tasks]]   # 2
+title = "Match each assessor property to its building in WORLD.fp"
+lane = "data"
+deps = [1]
+body = """
+Assessor pages have no coordinates. Get parcel polygons with addresses from MassGIS:
+https://services1.arcgis.com/hGdibHYSPO59RG1h/arcgis/rest/services/Massachusetts_Property_Tax_Parcels/FeatureServer/0/query
+Fields to request: ADDR_NUM, FULL_STR, SITE_ADDR, LOC_ID, MAP_PAR_ID (never OWNER*). Query with POST,
+where=CITY='FRAMINGHAM' AND FULL_STR IN (...the trial streets...), returnGeometry=true, outSR=4326,
+maxAllowableOffset=0.00002, f=json. Known quirks: `geometryPrecision` makes it fail; big spatial
+queries time out, filter by street instead; page with returnIdsOnly then objectIds batches of 150.
+Convert rings to local x,z (formula in the goal), match address to parcel, then pick the building(s) in
+WORLD.fp whose centre (cx,cz) lies in the parcel: the largest is the house, small ones are outbuildings.
+Commit data/match.json: {pid: {fp: <index of the house>, outbuildings: [..], addr}} plus a list of
+unmatched addresses. Report the match rate. 162 Oakcrest Dr must match the building nearest WORLD.home.
+"""
+
+[[tasks]]   # 3
+title = "Read the real colours from the property photos: first half of the trial"
+lane = "data"
+deps = [1]
+body = """
+For the FIRST half of data/assessor_trial.json (by list order; this half includes Oakcrest Drive), decide
+each house's siding colour, trim colour, front-door colour, shutter colour (or null) and garage
+(attached/detached/none) from its photo. Automatic dominant-colour extraction is unreliable (sky, lawn,
+trees, cars, shadows), so LOOK at the photos yourself with the Read tool and judge; you may write a
+helper script to propose a colour first, but your eyes decide. Use the colour the siding has in even
+light, not in shadow. If a photo is missing or the house is hidden, fall back to a typical colour for the
+assessor's wall material and set src "material" with low conf.
+Commit data/colours_a.json: {pid: {siding, trim, door, shutters, garage, conf, src}} with #rrggbb values.
+162 Oakcrest Dr is known to be a white colonial; if your reading disagrees, say so in your notes.
+"""
+
+[[tasks]]   # 4
+title = "Read the real colours from the property photos: second half of the trial"
+lane = "data"
+deps = [1]
+body = """
+Same as the first-half task, for the SECOND half of data/assessor_trial.json (by list order).
+Commit data/colours_b.json in the same format. Do not edit colours_a.json.
+"""
+
+[[tasks]]   # 5
+title = "Assemble houses.js from the assessor records, matches and colours"
+lane = "data"
+deps = [2, 3, 4]
+body = """
+Write work/tools/assessor_build.py that joins data/assessor_trial.json, data/match.json,
+data/colours_a.json and data/colours_b.json into houses.js in the format given in the goal
+(window.HOUSES keyed by fp index; stories as a number, e.g. 1, 1.5, 2, 2.5). Outbuildings on a matched
+parcel get an entry too: {addr, style: "Outbuilding", siding/trim taken from the house, conf}.
+Commit houses.js and the script. The gate must pass. In your notes give: houses written, how many have
+photo-read colours, and the entry for 162 Oakcrest Dr.
+"""
+
+[[tasks]]   # 6
+title = "Finish and test the plane-fit roof reconstruction; regenerate world.js"
+lane = "roofs"
+body = """
+work/tools/analyze.py was patched but never run: it now splits each right-angled footprint into
+rectangles (decompose()) and fits a clean roof to each from the LiDAR points (flat, gable either way,
+hip, shed), emitting WORLD.roofs[i] = ['r', [u0,v0,u1,v1,type,eave,rise], ...]; other buildings keep the
+height grid. It also flags evergreen trees from the aerial tiles (trees stride 4); make it also write W['treeStride'] = 4. Run it:
+  "$DATA/venv/bin/python" work/tools/analyze.py "$DATA/world.orig.js" "$DATA/ept" "$DATA/parcels.json" world.new.js "$DATA/../tiles"
+Fix whatever fails. Then check quality on real cases, not just that it runs: print the roof rectangles
+for the building nearest WORLD.home and for 20 random houses and judge whether eave heights (about 2.5-3 m
+for one storey, 5-6 m for two), rises and ridge directions are sane; houses should rarely come out flat.
+Tune thresholds if they do. Keep header layout of fp exactly as documented in the goal. When satisfied,
+replace world.js with the result (it is a single 14 MB line; only you touch it) and commit world.js and
+analyze.py. Gate must pass. Notes: share of buildings with plane roofs vs grid vs none, and the type mix.
+"""
+
+[[tasks]]   # 7
+title = "index.html: read the new roof-rectangle and tree formats"
+lane = "render"
+body = """
+In index.html the section starting `// ---- buildings` builds every building in `W.fp.forEach((f, fi) => {`:
+`rh(x, z)` gives the roof height above the building's ground at a world point (used for wall tops), and
+the `if (R) {` branch builds the roof mesh from the LiDAR grid. Add support for the new format
+WORLD.roofs[i] = ['r', [u0,v0,u1,v1,type,eave,rise], ...] while keeping the grid format and the no-LiDAR
+fallback working (world.js may still be in the old format when your change is merged):
+  - rh(x,z): convert to the oriented-box frame (u,v), take the highest roof among rectangles containing
+    the point (0.4 m tolerance), else the nearest rectangle. Heights: flat = eave; gable = eave + rise *
+    (1 - distance from ridge / half-span); hip likewise with hipped ends; shed = linear.
+  - roof mesh: crisp planes per rectangle with a small overhang (about 0.35 m) on exterior edges, using
+    the existing quad() helper, uv = world (x, z) so the aerial photo still projects onto roofs. Where a
+    rectangle's end abuts another rectangle of the same building, extend the ridge into it so wings
+    meet the main roof without a hole, and cap any open end.
+The `// ---- trees` section reads W.trees with stride 3 ([x, z, h]). Read the stride from a new optional
+field W.treeStride (default 3); with stride 4 the entries are [x, z, h, evergreen]. Evergreen = cone,
+deciduous = ball (without the flag, keep the current pseudo-random split); replace the bright autumn
+palette with muted natural greens and grey-browns. Gate must pass. You cannot see the result: keep the change
+tight and re-read your geometry code for winding and index mistakes before submitting.
+"""
+
+[[tasks]]   # 8
+title = "index.html: build each trial house from its real assessor attributes and colours"
+lane = "render"
+deps = [7]
+body = """
+index.html now loads houses.js (window.HOUSES, format in the goal; it may be empty when you start, so
+build against the format). In the buildings section, when HOUSES[fi] exists, draw that building from the
+record instead of the generic generator:
+  - colours: siding -> wall vertex colour, trim -> window/door trim, door -> door colour, shutters ->
+    shutter colour or none. The wall textures are multiplied by vertex colour (white siding must come out
+    white, so check the texture's base value and the palette maths). Doors use a 5-cell atlas texture;
+    add a way to tint a door to an arbitrary colour.
+  - storeys from `stories` (1.5 = one storey plus a steeper roof with living space; 2.5 = two plus attic),
+    wall height consistent with the LiDAR eave when present.
+  - style: Colonial / Garrison / Conventional = two full storeys, symmetric window rows, centred front door
+    on the street side, gable roof with the ridge along the long side; Cape = one storey, steep gable,
+    two dormers on the street side; Ranch = one storey, long and low, shallow gable; Split Level / Raised
+    Ranch = two levels with the door between them and a garage door under one end; Gambrel = gambrel roof.
+    `roof` (Gable/Hip/Gambrel/Flat/Mansard) from the assessor overrides the LiDAR-fitted type where they differ,
+    while LiDAR still sets the heights.
+  - outbuildings (style "Outbuilding"): garage door facing the driveway/street, same siding as the house.
+Buildings without a record must be unchanged. Gate must pass. In your notes list what you could not verify
+without a browser, so the operator knows where to look.
+"""
+
+[[tasks]]   # 9
+title = "Integration pass: houses.js, world.js and index.html work together"
+lane = "render"
+deps = [5, 6, 8]
+body = """
+On the merged tree: run the gate; load world.js and houses.js in node and walk the trial houses through
+the same decisions the generator makes (extract the pure logic if needed) to catch crashes: missing
+fields, null colours, stories like 1.75, houses whose roof entry is 0, records whose fp index is an
+outbuilding. Confirm the record for 162 Oakcrest Dr (the building nearest WORLD.home) is white, Colonial,
+2 storeys, Gable and that nothing in the code path would override it. Fix what you find in index.html.
+Write TRIAL_NOTES.md: what was done, counts, known gaps, and a checklist of things only a browser can
+confirm.
+"""
