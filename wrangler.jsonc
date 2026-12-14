@@ -1,0 +1,12 @@
+// Cloudflare Workers Builds deploys this repo as the Worker "framingham-drive" on every push to main,
+// served at framingham.sunnyguha.com. Static files only: the game is index.html plus the .js data files and tiles/.
+{
+  "name": "framingham-drive",
+  "compatibility_date": "2026-06-01",
+  "assets": {
+    "directory": "./"
+  },
+  "routes": [
+    { "pattern": "framingham.sunnyguha.com", "custom_domain": true }
+  ]
+}

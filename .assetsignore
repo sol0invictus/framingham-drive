@@ -1,0 +1,13 @@
+# Files in the repo that are not part of the game and should not be served
+.git
+.claude
+.wrangler
+.gitignore
+.assetsignore
+.DS_Store
+wrangler.jsonc
+work
+data
+swarm.toml
+TRIAL_NOTES.md
+start.command
