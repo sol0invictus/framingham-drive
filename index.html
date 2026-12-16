@@ -31,7 +31,9 @@
   #bigmap canvas{position:absolute;inset:0;width:100%;height:100%}
   #turn{top:64px;left:50%;transform:translateX(-50%);font-size:21px;font-weight:700;background:rgba(10,14,18,.78);padding:9px 18px;border-radius:8px;border-left:6px solid #ffd23c;opacity:0;transition:opacity .25s;width:max-content;max-width:88vw}
   #errand{font-size:15px;color:#9fdcff;font-weight:600}
-  #help{position:fixed;inset:0;background:rgba(8,12,15,.86);display:none;z-index:6;align-items:center;justify-content:center;flex-direction:column;cursor:pointer}
+  #help{position:fixed;inset:0;background:rgba(8,12,15,.86);display:none;z-index:6;align-items:center;justify-content:safe center;flex-direction:column;cursor:pointer;overflow-y:auto;padding:24px 0;box-sizing:border-box}
+  #keys{margin-top:10px;font-size:14px;line-height:1.9;opacity:.92}
+  #keys kbd{font-size:13px}
   #help table{font-size:17px;border-spacing:14px 8px;text-align:left}
   #help td:first-child{text-align:right;white-space:nowrap}
   #help h3{margin:0 0 12px;font-size:22px;letter-spacing:3px;color:#ffc93c}
@@ -40,11 +42,12 @@
   #start h1{font-size:76px;margin:0;font-weight:800;letter-spacing:2px;color:#fff}
   #start h1 span{color:#ffc93c}
   #eggbtn{margin-top:16px;color:#ffc93c;font-size:16px;font-weight:700;letter-spacing:1px;cursor:pointer;text-decoration:underline}
-  #egglist{display:none;cursor:default;text-align:left;max-width:860px;width:92%;margin:12px auto 0;columns:2 340px;column-gap:28px;font-size:14px;line-height:1.35}
-  #egglist div{break-inside:avoid;margin:0 0 9px;opacity:.6}
-  #egglist div.got{opacity:1}
-  #egglist b{color:#ffc93c}
-  #egglist h3{column-span:all;margin:14px 0 8px;font-size:15px;letter-spacing:2px;font-weight:700;opacity:.9}
+  #egglist,#eggview{display:none;cursor:default;text-align:left;max-width:860px;width:92%;margin:12px auto 0;columns:2 340px;column-gap:28px;font-size:14px;line-height:1.35}
+  #eggview{display:block;margin:0 auto}
+  #egglist div,#eggview div{break-inside:avoid;margin:0 0 9px;opacity:.6}
+  #egglist div.got,#eggview div.got{opacity:1}
+  #egglist b,#eggview b{color:#ffc93c}
+  #egglist h3,#eggview h3{column-span:all;margin:14px 0 8px;font-size:15px;letter-spacing:2px;font-weight:700;opacity:.9}
   #start h2{margin:6px 0 30px;font-weight:400;letter-spacing:3px;font-size:18px;opacity:.85}
   #start table{font-size:17px;border-spacing:14px 7px;text-align:left}
   #start td:first-child{text-align:right}
@@ -69,16 +72,16 @@
 <body>
 <canvas id="gl"></canvas>
 <div class="hud" id="tl"><b>Places found</b><div id="found">0 / 0</div><div id="tokens"></div><div id="streets"></div><div id="secrets"></div><div id="way"></div><div id="errand"></div></div>
-<div class="hud" id="tr"><div id="compass">N</div><div id="elev"></div></div>
+<div class="hud" id="tr"><div id="compass">N</div><div id="elev"></div><div id="keys">Press <kbd>I</kbd> for more actions<br>Press <kbd>Q</kbd> for secrets</div></div>
 <div class="hud" id="bl"><div id="area"></div><div id="street"></div><canvas id="mini" width="200" height="200"></canvas></div>
-<div class="hud" id="br"><div id="limit"><span>SPEED<br>LIMIT</span><i style="font-style:normal">30</i></div><div><div id="bpm" style="font-size:15px;font-weight:700;color:#ff8fa3"></div><div id="veh"></div><div id="speed">0<small>MPH</small></div></div></div>
+<div class="hud" id="br"><div id="limit"><span>SPEED<br>LIMIT</span><i style="font-style:normal">30</i></div><div><div id="veh"></div><div id="speed">0<small>MPH</small></div></div></div>
 <div class="hud" id="toast"></div>
 <div class="hud" id="turn"></div>
 <div class="hud" id="hint"></div>
 <div class="hud" id="dunesay"></div>
 <div id="hood"></div>
 <div id="bigmap"><canvas></canvas></div>
-<div id="help"><h3>KEYS</h3><div id="helpbody"></div><p style="opacity:.7;font-size:14px;margin-top:14px">I or Esc to close</p></div>
+<div id="help"><h3 id="helptitle">KEYS</h3><div id="helpbody"></div><p id="helpclose" style="opacity:.7;font-size:14px;margin-top:14px">I or Esc to close</p></div>
 
 <div class="hud" id="attrib" style="bottom:4px;left:50%;transform:translateX(-50%);font-size:11px;opacity:.85;white-space:nowrap"></div>
 <div id="gerr" style="display:none;position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:20;max-width:640px;background:#7a1f1f;color:#fff;padding:10px 16px;border-radius:8px;font-size:15px"></div>
@@ -98,6 +101,7 @@
     <tr><td><kbd>N</kbd> <kbd>Y</kbd></td><td>Day/night · change season</td></tr>
     <tr><td><kbd>G</kbd> <kbd>T</kbd> <kbd>B</kbd> <kbd>J</kbd></td><td>Dune in/out · throw ball · honk · hop</td></tr>
     <tr><td><kbd>I</kbd></td><td>Show this list of keys while driving</td></tr>
+    <tr><td><kbd>Q</kbd></td><td>Show the secrets and where to find them (spoilers)</td></tr>
     <tr><td><kbd>E</kbd> <kbd>X</kbd></td><td>Neighbours wave you down: stop beside them, E to help · X drops an errand</td></tr>
   </table>
   <a id="eggbtn" onclick="event.stopPropagation(); const l = document.getElementById('egglist'); l.style.display = l.style.display === 'block' ? 'none' : 'block';">Show all the secrets</a>
@@ -1020,8 +1024,9 @@ if (!GOOGLE) {
 }
 
 /* ================= places ================= */
-// the default start is on Oakcrest Drive (no house number shown); picking an address on the title screen moves it
-const HOME = { name: 'Oakcrest Drive', tag: 'Start', ox: W.home[0], oz: W.home[1] };
+// the default start: on Old Worcester Road by the east end of Oakcrest Drive, facing west (x, z, heading); picking an address on the title screen moves it
+const START = [-1562.9, 788.9, 4.6178];
+const HOME = { name: 'Old Worcester Road', tag: 'Start', ox: START[0], oz: START[1] };
 { const nr = nearestRoad(HOME.ox, HOME.oz, 3, 2) || nearestRoad(HOME.ox, HOME.oz, 6); HOME.x = nr.x; HOME.z = nr.z; HOME.nr = nr; HOME.ox = nr.x; HOME.oz = nr.z; }
 const FRAM = (() => { const t = W.towns.find(t => t[0] === 'Framingham'); return t ? polyBox(t[1]) : null; })();
 const LM = W.lm.map(([name, x, z]) => { const nr = nearestRoad(x, z, 5, 1) || nearestRoad(x, z, 8) || { x, z }; return { name, x: nr.x, z: nr.z, ox: x, oz: z, found: false }; }).filter(l => !FRAM || (inPoly(l.x, l.z, FRAM) && inPoly(l.ox, l.oz, FRAM)));
@@ -1235,7 +1240,9 @@ addEventListener('keydown', e => {
   if (!started) return;
   if (e.code === 'KeyF' || e.code === 'Enter') toggleCar();
   if (e.code === 'KeyM') { mapOpen = !mapOpen; $('bigmap').style.display = mapOpen ? 'block' : 'none'; if (mapOpen) bigOpen(); }
-  if (e.code === 'KeyI' || e.code === 'Slash' || (e.code === 'Escape' && $('help').style.display === 'flex')) { const h = $('help'), on = h.style.display !== 'flex' && e.code !== 'Escape'; if (on) $('helpbody').innerHTML = document.querySelector('#start table').outerHTML; h.style.display = on ? 'flex' : 'none'; }
+  if (e.code === 'KeyI' || e.code === 'Slash') showPanel('keys');
+  if (e.code === 'KeyQ') showPanel('secrets');
+  if (e.code === 'Escape' && $('help').style.display === 'flex') showPanel('');
   if (e.code === 'KeyR') unstuck();
   if (e.code === 'KeyC') camMode = (camMode + 1) % 3;
   if (e.code === 'KeyH') setWaypoint(HOME.x, HOME.z, HOME.tag);
@@ -1243,8 +1250,16 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-$('help').addEventListener('click', () => { $('help').style.display = 'none'; });
-$('start').addEventListener('click', () => { $('start').style.display = 'none'; started = true; toast((HOME.tag === 'Home' ? `You're parked outside ${HOME.name}.` : `You're on ${HOME.name}.`) + ' Go for a drive — press M for the map, I for the keys.', 7); });
+$('help').addEventListener('click', () => showPanel(''));
+// I shows the keys, Q the secrets (spoilers); the same key again, Esc or a click closes it
+let panel = '';
+function showPanel(kind) {
+  panel = kind && kind !== panel ? kind : ''; const h = $('help'); h.style.display = panel ? 'flex' : 'none'; if (!panel) return;
+  $('helptitle').textContent = panel === 'keys' ? 'KEYS' : `SECRETS · ${eggGot.size} OF ${EGGS.length} FOUND`;
+  $('helpbody').innerHTML = panel === 'keys' ? document.querySelector('#start table').outerHTML : `<div id="eggview">${$('egglist').innerHTML}</div>`;
+  $('helpclose').textContent = (panel === 'keys' ? 'I' : 'Q') + ' or Esc to close'; h.scrollTop = 0;
+}
+$('start').addEventListener('click', () => { $('start').style.display = 'none'; started = true; toast((HOME.tag === 'Home' ? `You're parked outside ${HOME.name}.` : `You're on ${HOME.name}.`) + ' Go for a drive — press M for the map, I for the keys, Q for the secrets.', 7); });
 
 /* ================= HUD helpers ================= */
 let toastT = 0, hintT = 0;
@@ -1263,7 +1278,6 @@ function toggleCar() {
   for (const c of cars) { const d = Math.hypot(c.x - player.x, c.z - player.z); if (d < bd && !c.driver && Math.abs(c.y - player.y) < 2.5) { bd = d; best = c; } }
   if (!best) return;
   best.mode = 'player'; best.stun = 0; player.car = best; player.g.visible = false;
-  if (funReady && best.type === 'bike') thrill('hop');
   if (funReady && best.type === 'zamboni') secret('zamboni', 'You are driving the Loring Arena Zamboni. Top speed: 13 mph.');
 }
 function unstuck() {
@@ -1709,12 +1723,10 @@ function update(dt) {
   updateEggs(dt);
 }
 
-// ---- start: in a car parked at the kerb on Oakcrest Drive
+// ---- start: in a car on Old Worcester Road, exactly at START
 {
-  const nr = HOME.nr, p = edgePoint(nr.E, nr.s), ptx = p.tx, ptz = p.tz;
-  const side = ((W.home[0] - nr.x) * -ptz + (W.home[1] - nr.z) * ptx) > 0 ? 1 : -1;
-  const h = Math.atan2(ptx * side, -ptz * side), off = nr.E.w / 2 - 1.3;
-  const c = makeCar('suv', nr.x - ptz * side * off, nr.z + ptx * side * off, h, 0x1f3f7a);
+  const h = START[2];
+  const c = makeCar('suv', START[0], START[1], h, 0x1f3f7a);
   c.mode = 'player'; c.mine = true; player.car = c; player.x = c.x; player.z = c.z; player.y = c.y; player.h = camH = h;
   for (let i = 0; i < 160; i++) { if (cars.filter(c => c.driver).length < 7) spawnTraffic(60, 320, false); if (cars.length < 18) spawnTraffic(60, 320, true); if (peds.length < 10) spawnPed(); }
 }
@@ -1859,6 +1871,7 @@ const dune = { g: new THREE.Group(), legs: [], x: 0, z: 0, y: 0, h: 0, spd: 0, g
   for (const [x, z] of [[-0.11, -0.32], [0.11, -0.32], [-0.11, 0.34], [0.11, 0.34]]) { const p = new THREE.Group(); p.position.set(x, 0.4, z); bx(fur, 0.1, 0.4, 0.1, 0, -0.2, 0, p); body.add(p); dune.legs.push(p); }
   dune.tail = new THREE.Group(); dune.tail.position.set(0, 0.68, 0.45); bx(fur, 0.07, 0.07, 0.42, 0, 0.1, 0.18, dune.tail); body.add(dune.tail);
   const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex('Dune', '#ffd98a'), depthTest: false })); tag.scale.set(3.4, 0.53, 1); tag.position.y = 1.7; tag.renderOrder = 21; dune.tag = tag; dune.g.add(tag);
+  // Dune lives outside 162 Oakcrest Drive (W.home), not at the start
   { const hx = W.home[0], hz = W.home[1], nr = nearestRoad(hx, hz, 3, 2) || nearestRoad(hx, hz, 6) || { x: hx, z: hz }; dune.homeX = hx + (nr.x - hx) * 0.55; dune.homeZ = hz + (nr.z - hz) * 0.55; } dune.x = dune.homeX; dune.z = dune.homeZ; dune.y = GH(dune.x, dune.z);
   scene.add(dune.g);
 }
@@ -2499,7 +2512,7 @@ function updateDelight(dt, T) {
   }
 }
 // ---- more secrets: each one counts once towards "Secrets n / N" in the corner
-const EGGS = ['cow', 'ride', 'ducks', 'zamboni', 'giant', 'time', 'bigfoot', 'nessie', 'turkeys', 'fireworks', 'santa', 'moo', 'donut', 'geyser', 'chicken', 'ball', 'eyes', 'cult', 'kraken', 'scarecrow', 'ghosts', 'witch', 'hitch', 'icecream', 'zombies'];
+const EGGS = ['cow', 'ride', 'ducks', 'zamboni', 'giant', 'bigfoot', 'nessie', 'turkeys', 'fireworks', 'santa', 'moo', 'donut', 'geyser', 'chicken', 'ball', 'eyes', 'cult', 'kraken', 'scarecrow', 'ghosts', 'witch', 'hitch', 'icecream', 'zombies'];
 let eggGot; try { eggGot = new Set(JSON.parse(localStorage.getItem('fd_eggs') || '[]').filter(k => EGGS.includes(k))); } catch (e) { eggGot = new Set(); }
 const showEggs = () => { $('secrets').textContent = eggGot.size ? `Secrets ${eggGot.size} / ${EGGS.length}` : ''; };
 function secret(id, msg, dur = 6) {
@@ -2510,11 +2523,10 @@ function secret(id, msg, dur = 6) {
 }
 const EGGINFO = {
   cow: ['The abduction', 'A saucer is lifting a cow over Eastleigh Farm, far north-west. Honk (B) underneath it.'],
-  ride: ['Dune rides along', 'Dune the dog lives on Oakcrest Drive, right by the start. Stop next to him and press G.'],
+  ride: ['Dune rides along', 'Dune the dog lives outside 162 Oakcrest Drive, a short drive from the start. Stop next to him and press G.'],
   giant: ['Giant Dune', 'Throw the ball (T, on foot) for Dune five times.'],
   ducks: ['The ducks', 'Drive down to Farm Pond Park.'],
   zamboni: ['The Zamboni', 'It is parked at Loring Arena. Get out (F), walk over, get in (F).'],
-  time: ['88 miles per hour', 'Reach 88 mph on a long straight such as Route 9 and the tyres leave trails of fire.'],
   bigfoot: ['Bigfoot', 'Drive the road beside Callahan State Park and watch the tree line.'],
   nessie: ['The reservoir monster', 'Look out over the water from Salem End Road. It surfaces for half of every minute.'],
   turkeys: ['Wild turkeys', 'Five flocks stand in roads around town, one near the start. Honk at them.'],
@@ -2543,17 +2555,6 @@ function listEggs() {
 }
 listEggs();
 const skyMat = c => new THREE.MeshBasicMaterial({ color: c, fog: false });
-// 88 mph: the tyres leave two lines of fire; nothing else changes
-const tj = { t: -99, g: new THREE.Group(), m: new THREE.MeshBasicMaterial({ color: 0xff8a1e, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -16 }) };
-for (const s of [-1, 1]) bx(tj.m, 0.34, 0.05, 22, s * 0.8, 0.1, 11, tj.g); tj.g.visible = false; scene.add(tj.g);
-function updateTimeJump(dt, T) {
-  const c = player.car;
-  if (c && player.spd * 2.237 >= 88 && time - tj.t > 25) {
-    tj.t = time; tj.g.position.set(c.x, c.y, c.z); tj.g.rotation.y = -c.h; tj.g.visible = true;
-    secret('time', '88 miles per hour! The tyres are on fire. Nothing else happened, sadly.');
-  }
-  if (tj.g.visible) { const a = 1 - (time - tj.t) / 3.5; tj.m.opacity = Math.max(0, a) * (0.75 + Math.sin(time * 30) * 0.25); if (a <= 0) tj.g.visible = false; }
-}
 // something tall at the tree line in Callahan State Park; it does not wait around
 const bfLm = lmAt('Callahan State Park'), bf = { g: new THREE.Group(), st: 'idle', t: 0, x: 0, z: 0, h: 0, fh: 0, legs: [], arms: [] };
 if (bfLm) {
@@ -3036,7 +3037,7 @@ const DSAY = {
   s_cult: ['They have a fire and no marshmallows. Suspicious.'], s_kraken: ['No swimming today. Noted.'], s_eyes: ['Raccoons. Probably. Go faster.'],
   s_scarecrow: ['He is looking at me. Make him stop looking at me.'], s_geyser: ['Bath?! NO.'], s_moo: ['The sky said moo. I am not barking at that.'],
   s_fireworks: ['Too loud! I am under the seat.'], s_santa: ['Flying deer. Fine. Everything is fine.'], s_witch: ['That lady has a stick. I want the stick.'],
-  s_hitch: ['He was there. Then he was not. I did not like it.'], s_donut: ['I am dizzy. Do it again.'], s_ball: ['BALL. BALL. BALL.'], s_time: ['The tyres are hot. Smells like toast.'],
+  s_hitch: ['He was there. Then he was not. I did not like it.'], s_donut: ['I am dizzy. Do it again.'], s_ball: ['BALL. BALL. BALL.'],
   s_ducks: ['Ducks. I could take them. Probably.'], s_icecream: ['ICE CREAM. I will have what you are having. All of it.'], s_zamboni: ['It is a very slow car. I respect it.'],
 };
 const DHOOD = { 'Saxonville': 'Saxonville. The river smells like fish. I approve.', 'Framingham Centre': 'The Centre. Lots of grass. Excellent grass.', 'Nobscot': 'Nobscot. Smells like woods and one very old sandwich.',
@@ -3044,7 +3045,7 @@ const DHOOD = { 'Saxonville': 'Saxonville. The river smells like fish. I approve
   'Doeskin Hills': 'Doeskin Hills. I smell deer. I am very brave about deer.', 'Downtown': 'Downtown. Train smells, pizza smells, pigeon smells. Ten out of ten.', 'Golden Triangle': 'So many parking lots. Not one of them is a dog park.',
   'West Framingham': 'West Framingham. Big buildings. No one in them has ever thrown a ball.' };
 const dsay = { t: 0, cd: 0, idle: 14, last: '', q: null, qt: 0, hood: '', lm: new Set() };
-function duneSay(kind, delay = 1.1) { thrill(kind); if (dune.riding && DSAY[kind] && !(dsay.q && dsay.q.startsWith('s_'))) { dsay.q = kind; dsay.qt = delay; } }
+function duneSay(kind, delay = 1.1) { if (dune.riding && DSAY[kind] && !(dsay.q && dsay.q.startsWith('s_'))) { dsay.q = kind; dsay.qt = delay; } }
 function duneSpeak(text) { if (text === dsay.last) return; dsay.last = text; $('dunesay').textContent = 'Dune: ' + text; $('dunesay').style.opacity = 1; dsay.t = 5; dsay.cd = 7; dsay.idle = rnd(20, 34); }
 function updateDuneSay(dt, T) {
   if (dsay.t > 0 && (dsay.t -= dt) <= 0) $('dunesay').style.opacity = 0;
@@ -3218,9 +3219,8 @@ const EVT = (() => {
 const EVNAME = { marathon: 'Marathon Monday: runners on Route 135', flagday: 'Flag Day week: a parade on Concord Street', concert: 'Concert on the Common tonight', market: 'Farmers\' market on the Common', game: 'Friday night football at Bowditch Field' };
 { const t = Object.keys(EVT).filter(k => EVT[k]).map(k => EVNAME[k]); if (t.length) { const e = document.createElement('div'); e.style.cssText = 'margin-top:10px;color:#9fe3a0;font-size:15px;font-weight:600'; e.textContent = 'Today in Framingham: ' + t.join(' · '); $('go').after(e); } }
 
-const fr = { t: 0, tell: new Set(), side: '', sideT: 0, coffee: new Set(), xw: +(localStorage.getItem('fd_xing') || 0), xcur: 0, xcd: 20, xtold: false, navLen: 0, navWp: null, navCd: 0, bpm: 66, thrill: 0, kens: 0, bake: false, swim: null, swimCd: 0, bikeTold: false, paradeIn: 0, paradeTold: false };
+const fr = { t: 0, tell: new Set(), side: '', sideT: 0, coffee: new Set(), xw: +(localStorage.getItem('fd_xing') || 0), xcur: 0, xcd: 20, xtold: false, navLen: 0, navWp: null, navCd: 0, kens: 0, bake: false, swim: null, swimCd: 0, bikeTold: false, paradeIn: 0, paradeTold: false };
 const tellOnce = (id, msg, dur = 6) => { if (fr.tell.has(id)) return; fr.tell.add(id); toast(msg, dur); };
-function thrill(kind) { fr.thrill = Math.min(90, fr.thrill + (kind === 'honk' ? 4 : kind.startsWith('s_') ? 30 : 22)); }
 
 // ---- signs
 const r9Pts = []; for (const E of edges) if (E.r9) { const m = (E.p.length >> 2) << 1; r9Pts.push(E.p[m], E.p[m + 1]); }
@@ -3243,7 +3243,7 @@ const r9Pts = []; for (const E of edges) if (E.r9) { const m = (E.p.length >> 2)
 // ---- coffee shops you cannot help passing
 const COFFEE = W.pois.filter(p => /dunkin|starbucks|honey dew|coffee|cafe/i.test(p[0]) && inTown(p[1], p[2]));
 
-// ---- a very large heart near the hospital; the dashboard shows yours
+// ---- a very large heart near the hospital
 const heart = new THREE.Group();
 {
   const l = lmAt('MetroWest Medical Center');
@@ -3387,9 +3387,8 @@ if (EVT.game) {
 const fmtWait = s => s < 60 ? `${Math.round(s)} seconds` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`;
 function updateFram(dt, T) {
   const pc = player.car, sp = player.spd, night = dn.k < 0.45;
-  // heart rate on the dashboard, and the big heart beats in time with it
-  fr.thrill = Math.max(0, fr.thrill - dt * 5); fr.bpm += (62 + sp * 0.9 + fr.thrill - fr.bpm) * Math.min(1, dt * 1.5);
-  if (fr.heart && heart.visible) { const b = (time * fr.bpm / 60) % 1; heart.scale.setScalar(1.6 * (1 + (b < 0.14 ? Math.sin(b / 0.14 * Math.PI) * 0.16 : b > 0.22 && b < 0.34 ? Math.sin((b - 0.22) / 0.12 * Math.PI) * 0.09 : 0))); heart.rotation.y = time * 0.3; }
+  // the big heart beats at a resting 62 a minute
+  if (fr.heart && heart.visible) { const b = (time * 62 / 60) % 1; heart.scale.setScalar(1.6 * (1 + (b < 0.14 ? Math.sin(b / 0.14 * Math.PI) * 0.16 : b > 0.22 && b < 0.34 ? Math.sin((b - 0.22) / 0.12 * Math.PI) * 0.09 : 0))); heart.rotation.y = time * 0.3; }
   if (fr.rocket && rocket.visible) mcStars.rotation.y = time * 0.35;
   if (fr.mall && mall.visible) mallM.opacity = clamp(0.6 - dn.k, 0, 1) * 0.95;
   if (sax.s && sax.wheel.parent.visible) { sax.wheel.rotation.z = -time * 0.5; const a = time * 0.3, ph = (time % 20) / 20, drop = ph > 0.9 ? Math.sin((ph - 0.9) / 0.1 * Math.PI) : 0; sax.canoe.position.set(3 + Math.cos(a) * 3.6, 0.25 - drop * 0.3, Math.sin(a) * 3.6); sax.canoe.rotation.set(drop * 0.6, -a, 0); sax.pad.rotation.z = Math.sin(time * 3) * 0.5; }
@@ -3447,10 +3446,9 @@ function updateFram(dt, T) {
   }
   if ((fr.t -= dt) > 0) return; fr.t = 0.5; fr.swimCd -= 0.5; fr.navCd -= 0.5;
   for (const L of LOC) L.g.visible = Math.hypot(L.x - T.x, L.z - T.z) < L.r;
-  $('bpm').textContent = pc ? `♥ ${Math.round(fr.bpm)}` : '';
   if (mar.C) { const n = chainNear(mar.C, T.x, T.z); mar.ps = n.s; mar.pd = n.d; }
   if (par.C) { const n = chainNear(par.C, T.x, T.z); par.ps = n.s; par.pdNow = n.d; const q = chainPoint(par.C, par.s); par.pd = Math.hypot(q.x - T.x, q.z - T.z); }
-  if (fr.heart && near2(fr.heart, T, 220)) tellOnce('heart', 'The Framingham Heart Study has followed this town\'s hearts since 1948. Yours is on the dashboard.', 7);
+  if (fr.heart && near2(fr.heart, T, 220)) tellOnce('heart', 'The Framingham Heart Study has followed this town\'s hearts since 1948.', 7);
   if (fr.rocket && near2(fr.rocket, T, 90)) tellOnce('rocket', 'Christa McAuliffe, teacher and astronaut, graduated from Framingham State in 1970.', 7);
   if (fr.mall && night && near2(fr.mall, T, 200)) tellOnce('mall', 'After dark the first Shoppers World comes back: opened 1951, dome and all.', 7);
   if (sax.s && near2(sax.s, T, 160)) tellOnce('sax', 'Saxonville: mills have run on the falls of the Sudbury River here since the 1600s.', 6);
@@ -3487,7 +3485,7 @@ function erEnd(t) { ER.st = 'idle'; ER.t = t; erDog.visible = false; waypoint = 
 function dropErrand() { if (ER.st !== 'go' && ER.st !== 'dog' && ER.st !== 'back') return; erP.g.visible = false; erEnd(40); toast('Errand dropped. No hard feelings.', 4); }
 function erDone(msg) {
   ER.n++; try { localStorage.setItem('fd_errands', String(ER.n)); } catch (e) {} const title = ERTITLE[ER.n];
-  erEnd(rnd(45, 80)); ER.msg = `${msg}  ·  Errands done: ${ER.n}` + (title ? `. You are now: ${title}.` : ''); ER.msgT = 1.2; duneSay('errand', 3); thrill('s_');
+  erEnd(rnd(45, 80)); ER.msg = `${msg}  ·  Errands done: ${ER.n}` + (title ? `. You are now: ${title}.` : ''); ER.msgT = 1.2; duneSay('errand', 3);
 }
 function erRoad(x, z, r0, r1, named) {
   for (let i = 0; i < 12; i++) { const a = rnd(Math.PI * 2), r = rnd(r0, r1), nr = nearestRoad(x + Math.cos(a) * r, z + Math.sin(a) * r, 3, 1); if (okRoad(nr) && (!named || NAMES[nr.E.n])) return nr; }
@@ -3586,7 +3584,7 @@ function honkSecrets(T) {
     else if (!fw.hint) { fw.hint = true; toast('The Common is quiet by day. Try that horn again after dark (N).', 5); }
   }
 }
-function updateSecrets(dt, T) { updateProps(dt, T); updateChicken(dt, T); updateBall(dt, T); updateStunts(dt); updateSpooky(dt, T); updateTown(dt, T); updateFram(dt, T); updateErrands(dt, T); updateZombies(dt, T); updateDuneSay(dt, T); updateTimeJump(dt, T); updateBigfoot(dt, T); updateNessie(dt, T); updateTurkeys(dt, T); updateFireworks(dt); updateNightSky(dt); }
+function updateSecrets(dt, T) { updateProps(dt, T); updateChicken(dt, T); updateBall(dt, T); updateStunts(dt); updateSpooky(dt, T); updateTown(dt, T); updateFram(dt, T); updateErrands(dt, T); updateZombies(dt, T); updateDuneSay(dt, T); updateBigfoot(dt, T); updateNessie(dt, T); updateTurkeys(dt, T); updateFireworks(dt); updateNightSky(dt); }
 funReady = true;
 function funKey(code) {
   if (code === 'KeyN') { dn.mode = dn.mode === 'auto' ? 'day' : dn.mode === 'day' ? 'night' : 'auto'; localStorage.setItem('fd_light', dn.mode); rush = isRush(); toast(dn.mode === 'auto' ? `Lighting: your local time (${fmtClock(sunState().h)})` : dn.mode === 'day' ? 'Lighting: always day' : 'Lighting: always night'); }
@@ -3640,7 +3638,7 @@ function frame(now) {
 }
 updateAerial(player.x, player.z, true);
 requestAnimationFrame(frame);
-window.__game = { step: dt => update(dt), ZB, acceptErrand, ER, erP, erDog, bm, bigOpen, navPrompt, updateErrands, dropErrand, fr, EVT, mar, par, gm, sax, kens, bike, heart, rocket, mall, LOC, SWIM, COFFEE, train, honkFram, updateFram, ST, HOODS, town, cm, dsay, duneSay, eggHints, cars, makeCar, putOnRoad, nearestRoad, drawBigMap, dune, eggGot, season, applySeason, startAt, get hood() { return hoodName; }, get forest() { return updateForest.stats; }, TOWN, pieces, wallLast, skyDome, clouds, train, dn, tokens, ducks, fetchS, ufoS, funKey, sunState, dune, wx, cth, ufo, get tiles() { return tiles; }, gRay, GOOGLE, mid, near, base, roofChunks, scene, renderer, camera, CHIMS, PORCH, ST, bf, ness, TK, fw, santa, shoot, tj, secret, honk, EGGS, nav, route, PROPS, gey, chk, ball2, stunt, hop, eyes, cult, krak, scare, ghosts, hitch, cowP, leafPiles, snowmen, smoke, porch, player, cars, peds, edges, LM, HOME, H, surfaceY, nodeLift, keys, setWaypoint, nearestRoad, edgePoint };
+window.__game = { step: dt => update(dt), ZB, acceptErrand, ER, erP, erDog, bm, bigOpen, navPrompt, updateErrands, dropErrand, fr, EVT, mar, par, gm, sax, kens, bike, heart, rocket, mall, LOC, SWIM, COFFEE, train, honkFram, updateFram, ST, HOODS, town, cm, dsay, duneSay, eggHints, cars, makeCar, putOnRoad, nearestRoad, drawBigMap, dune, eggGot, season, applySeason, startAt, get hood() { return hoodName; }, get forest() { return updateForest.stats; }, TOWN, pieces, wallLast, skyDome, clouds, train, dn, tokens, ducks, fetchS, ufoS, funKey, sunState, dune, wx, cth, ufo, get tiles() { return tiles; }, gRay, GOOGLE, mid, near, base, roofChunks, scene, renderer, camera, CHIMS, PORCH, ST, bf, ness, TK, fw, santa, shoot, secret, honk, EGGS, nav, route, PROPS, gey, chk, ball2, stunt, hop, eyes, cult, krak, scare, ghosts, hitch, cowP, leafPiles, snowmen, smoke, porch, player, cars, peds, edges, LM, HOME, H, surfaceY, nodeLift, keys, setWaypoint, nearestRoad, edgePoint };
 </script>
 </body>
 </html>
