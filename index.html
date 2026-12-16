@@ -106,7 +106,7 @@
   </table>
   <a id="eggbtn" onclick="event.stopPropagation(); const l = document.getElementById('egglist'); l.style.display = l.style.display === 'block' ? 'none' : 'block';">Show all the secrets</a>
   <div id="egglist" onclick="event.stopPropagation()"></div>
-  <p style="font-size:14px;opacity:.85;margin:14px 0 0">World: <a id="modeA" href="?" style="color:#ffc93c" onclick="event.stopPropagation()">open data</a> · <a id="modeB" href="?google" style="color:#ffc93c" onclick="event.stopPropagation()">Google photorealistic 3D</a></p>
+  <p id="worldmode" style="font-size:14px;opacity:.85;margin:14px 0 0">World: <a id="modeA" href="?" style="color:#ffc93c" onclick="event.stopPropagation()">open data</a> · <a id="modeB" href="?google" style="color:#ffc93c" onclick="event.stopPropagation()">Google photorealistic 3D</a></p>
   <small>Map data © OpenStreetMap contributors (ODbL). Aerial imagery: MassGIS 2025. Roofs and trees: USGS 3DEP LiDAR 2021. Building types: MassGIS property records. Elevation: Mapzen/AWS Terrain Tiles (USGS 3DEP).</small>
 </div>
 
@@ -131,6 +131,8 @@ let time = 0, funReady = false;
 const CHIMS = [], PORCH = [];   // chimney tops and front doors, filled while the buildings are built
 // ?google = drive on Google's photorealistic 3D model instead of the open-data world
 const GOOGLE = new URLSearchParams(location.search).has('google'), GKEY = String(window.GOOGLE_MAPS_API_KEY || '').trim();
+// without a Google key in config.js, visitors only get the open-data world, so don't offer the switch
+if (!GKEY) document.getElementById('worldmode').style.display = 'none';
 
 /* ================= terrain ================= */
 const D = W.dem, DH = new Float32Array(D.h.length);
@@ -1871,7 +1873,7 @@ const dune = { g: new THREE.Group(), legs: [], x: 0, z: 0, y: 0, h: 0, spd: 0, g
   for (const [x, z] of [[-0.11, -0.32], [0.11, -0.32], [-0.11, 0.34], [0.11, 0.34]]) { const p = new THREE.Group(); p.position.set(x, 0.4, z); bx(fur, 0.1, 0.4, 0.1, 0, -0.2, 0, p); body.add(p); dune.legs.push(p); }
   dune.tail = new THREE.Group(); dune.tail.position.set(0, 0.68, 0.45); bx(fur, 0.07, 0.07, 0.42, 0, 0.1, 0.18, dune.tail); body.add(dune.tail);
   const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex('Dune', '#ffd98a'), depthTest: false })); tag.scale.set(3.4, 0.53, 1); tag.position.y = 1.7; tag.renderOrder = 21; dune.tag = tag; dune.g.add(tag);
-  // Dune lives outside 162 Oakcrest Drive (W.home), not at the start
+  // Dune lives by W.home on Oakcrest Drive, not at the start
   { const hx = W.home[0], hz = W.home[1], nr = nearestRoad(hx, hz, 3, 2) || nearestRoad(hx, hz, 6) || { x: hx, z: hz }; dune.homeX = hx + (nr.x - hx) * 0.55; dune.homeZ = hz + (nr.z - hz) * 0.55; } dune.x = dune.homeX; dune.z = dune.homeZ; dune.y = GH(dune.x, dune.z);
   scene.add(dune.g);
 }
@@ -2523,7 +2525,7 @@ function secret(id, msg, dur = 6) {
 }
 const EGGINFO = {
   cow: ['The abduction', 'A saucer is lifting a cow over Eastleigh Farm, far north-west. Honk (B) underneath it.'],
-  ride: ['Dune rides along', 'Dune the dog lives outside 162 Oakcrest Drive, a short drive from the start. Stop next to him and press G.'],
+  ride: ['Dune rides along', 'Dune the dog lives on Oakcrest Drive, a short drive from the start. Stop next to him and press G.'],
   giant: ['Giant Dune', 'Throw the ball (T, on foot) for Dune five times.'],
   ducks: ['The ducks', 'Drive down to Farm Pond Park.'],
   zamboni: ['The Zamboni', 'It is parked at Loring Arena. Get out (F), walk over, get in (F).'],
